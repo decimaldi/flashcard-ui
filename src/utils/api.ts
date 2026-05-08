@@ -19,7 +19,7 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Response interceptor - handle errors
+// Response interceptor - handle errors and auth
 api.interceptors.response.use(
   (response) => response,
   (error) => {

@@ -84,7 +84,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const response = await authApi.getCurrentUser()
       set({
-        user: response.data,
+        user: response.data.user,
         isAuthenticated: true,
         loading: false,
         error: null,
