@@ -28,11 +28,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ loading: true, error: null })
     try {
       const response = await authApi.login({ email, password })
-      localStorage.setItem('token', response.data.token)
-      localStorage.setItem('user', JSON.stringify(response.data.user))
+      const token = response.accessToken || response.token
+      localStorage.setItem('token', token)
+      localStorage.setItem('user', JSON.stringify(response.user))
       set({
-        user: response.data.user,
-        token: response.data.token,
+        user: response.user,
+        token: token,
         isAuthenticated: true,
         loading: false,
         error: null,
@@ -50,11 +51,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ loading: true, error: null })
     try {
       const response = await authApi.register({ name, email, password })
-      localStorage.setItem('token', response.data.token)
-      localStorage.setItem('user', JSON.stringify(response.data.user))
+      const token = response.accessToken || response.token
+      localStorage.setItem('token', token)
+      localStorage.setItem('user', JSON.stringify(response.user))
       set({
-        user: response.data.user,
-        token: response.data.token,
+        user: response.user,
+        token: token,
         isAuthenticated: true,
         loading: false,
         error: null,

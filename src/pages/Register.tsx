@@ -8,15 +8,14 @@ export default function Register() {
   const { isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
 
-  // Redirect if already authenticated
   React.useEffect(() => {
     if (isAuthenticated && user) {
-      navigate('/dashboard')
+      navigate('/decks')
     }
   }, [isAuthenticated, user, navigate])
 
   if (isAuthenticated && user) {
-    return null // Will redirect in useEffect
+    return null
   }
 
   return (

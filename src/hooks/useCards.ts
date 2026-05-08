@@ -12,7 +12,7 @@ export function useCards(deckId: string) {
     setError(null)
     try {
       const response = await cardApi.getCards(deckId)
-      setCards(response.data)
+      setCards(response.cards || response.data || response || [])
     } catch (err: any) {
       setError(err.response?.data?.error || 'Erro ao carregar cards')
     } finally {
@@ -23,8 +23,9 @@ export function useCards(deckId: string) {
   const createCard = async (data: any) => {
     try {
       const response = await cardApi.createCard(deckId, data)
-      setCards((prev) => [...prev, response.data])
-      return response.data
+      const newCard = response.data || response
+      setCards((prev) => [...prev, newCard])
+      return newCard
     } catch (err: any) {
       throw err
     }
@@ -33,10 +34,11 @@ export function useCards(deckId: string) {
   const updateCard = async (cardId: string, data: any) => {
     try {
       const response = await cardApi.updateCard(cardId, data)
+      const updatedCard = response.data || response
       setCards((prev) =>
-        prev.map((card) => (card.id === cardId ? response.data : card))
+        prev.map((card) => (String(card.id) === cardId ? updatedCard : card))
       )
-      return response.data
+      return updatedCard
     } catch (err: any) {
       throw err
     }

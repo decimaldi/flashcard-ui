@@ -3,13 +3,17 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion } from 'framer-motion'
-import { UserPlus, Mail, Lock, User } from 'lucide-react'
+import { FileText, UserPlus, Mail, Lock, User } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
   email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+  password: z.string()
+    .min(8, 'Senha deve ter no mínimo 8 caracteres')
+    .regex(/[A-Z]/, 'Senha deve conter pelo menos uma letra maiúscula')
+    .regex(/[a-z]/, 'Senha deve conter pelo menos uma letra minúscula')
+    .regex(/[0-9]/, 'Senha deve conter pelo menos um número'),
 })
 
 type RegisterFormData = z.infer<typeof registerSchema>
@@ -17,7 +21,7 @@ type RegisterFormData = z.infer<typeof registerSchema>
 export default function RegisterForm() {
   const { register: registerAuth } = useAuth()
   const {
-    register,
+    register: registerField,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
@@ -25,10 +29,12 @@ export default function RegisterForm() {
   })
 
   const onSubmit = async (data: RegisterFormData) => {
+    console.log('Form data:', data)
     try {
-      await registerAuth(data.name, data.email, data.password)
-    } catch (error) {
-      console.error('Registration error:', error)
+      const result = await registerAuth(data.name, data.email, data.password)
+      console.log('Registration success:', result)
+    } catch (error: any) {
+      console.error('Registration error:', error?.response?.data || error)
     }
   }
 
@@ -63,7 +69,7 @@ export default function RegisterForm() {
               <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="text"
-                {...register('name')}
+                {...registerField('name')}
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 placeholder="Seu nome"
               />
@@ -81,7 +87,7 @@ export default function RegisterForm() {
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="email"
-                {...register('email')}
+                {...registerField('email')}
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 placeholder="seu@email.com"
               />
@@ -99,7 +105,7 @@ export default function RegisterForm() {
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="password"
-                {...register('password')}
+                {...registerField('password')}
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 placeholder="••••••••"
               />

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { useAuth } from '../context/AuthContext'
 import { useDecks } from '../hooks/useDecks'
 import { useCards } from '../hooks/useCards'
+import { cardApi } from '../utils/api'
 import { uploadAudio } from '../api/fileUpload'
 import type { Card } from '../types'
 

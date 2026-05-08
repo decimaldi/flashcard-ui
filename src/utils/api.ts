@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { ApiResponse, Deck, Card, User } from '../types'
 
-const API_BASE_URL = '/api'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL + '/api'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -35,17 +35,17 @@ api.interceptors.response.use(
 // Auth APIs
 export const authApi = {
   login: async (credentials: { email: string; password: string }) => {
-    const response = await api.post<ApiResponse<{ user: User; token: string }>>('/auth/login', credentials)
+    const response = await api.post('/auth/login', credentials)
     return response.data
   },
 
   register: async (data: { name: string; email: string; password: string }) => {
-    const response = await api.post<ApiResponse<{ user: User; token: string }>>('/auth/register', data)
+    const response = await api.post('/auth/register', data)
     return response.data
   },
 
   getCurrentUser: async () => {
-    const response = await api.get<ApiResponse<User>>('/auth/me')
+    const response = await api.get('/auth/me')
     return response.data
   },
 }
@@ -81,7 +81,7 @@ export const deckApi = {
 // Card APIs
 export const cardApi = {
   getCards: async (deckId: string) => {
-    const response = await api.get<ApiResponse<Card[]>>(`/decks/${deckId}/cards`)
+    const response = await api.get<ApiResponse<any>>(`/cards?deckId=${deckId}`)
     return response.data
   },
 
@@ -97,7 +97,7 @@ export const cardApi = {
     audioUrl?: string
     type: 'text' | 'image' | 'audio' | 'mixed'
   }) => {
-    const response = await api.post<ApiResponse<Card>>(`/decks/${deckId}/cards`, data)
+    const response = await api.post<ApiResponse<Card>>(`/cards`, { ...data, deckId: parseInt(deckId) })
     return response.data
   },
 

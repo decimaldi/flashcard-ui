@@ -1,166 +1,97 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Trash2, Edit2, CheckCircle, XCircle } from 'lucide-react'
+import { ArrowLeft, Trash2, Edit2, RotateCw, CheckCircle, XCircle } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import CardAnimation from '../components/cards/CardAnimation'
-import CardStats from '../components/cards/CardStats'
-import { useCards } from '../hooks/useCards'
+import { cardApi } from '../utils/api'
 import type { Card } from '../types'
 
 export default function CardDetail() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { cardId } = useParams<{ cardId: string }>()
-  const { cards, loading, updateCardStats, fetchCards } = useCards(cardId || '')
-  const [currentCard, setCurrentCard] = useState<Card | null>(null)
-  const [currentCardIndex, setCurrentCardIndex] = useState(0)
+  const { deckId, cardId } = useParams<{ deckId: string; cardId: string }>()
+  const [card, setCard] = useState<Card | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [isFlipped, setIsFlipped] = useState(false)
-  const [hasAnswered, setHasAnswered] = useState(false)
 
-  React.useEffect(() => {
-    if (cards.length > 0) {
-      setCurrentCard(cards[0])
-    }
-  }, [cards])
-
-  const handleNext = () => {
-    if (currentCardIndex < cards.length - 1) {
-      setCurrentCardIndex(currentCardIndex + 1)
-      setCurrentCard(cards[currentCardIndex + 1])
-      setIsFlipped(false)
-      setHasAnswered(false)
-    } else {
-      navigate(`/decks/${currentCard?.deckId}`)
-    }
-  }
-
-  const handlePrevious = () => {
-    if (currentCardIndex > 0) {
-      setCurrentCardIndex(currentCardIndex - 1)
-      setCurrentCard(cards[currentCardIndex - 1])
-      setIsFlipped(false)
-      setHasAnswered(false)
-    }
-  }
-
-  const handleAnswer = (correct: boolean) => {
-    if (!currentCard) return
-
-    // Update card stats
-    updateCardStats(currentCard.id, { correct })
-      .then(() => {
-        fetchCards()
+  useEffect(() => {
+    if (!cardId) return
+    setLoading(true)
+    cardApi.getCard(cardId)
+      .then(setCard)
+      .catch((err: any) => {
+        setError(err.response?.data?.error || 'Erro ao carregar card')
       })
-      .catch((error) => {
-        console.error('Error updating stats:', error)
-      })
+      .finally(() => setLoading(false))
+  }, [cardId])
 
-    setHasAnswered(true)
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    )
   }
 
-  const handleDeleteCard = async () => {
-    if (window.confirm('Tem certeza que deseja excluir este card?')) {
-      try {
-        await cardApi.deleteCard(cardId || '')
-        navigate(`/decks/${currentCard?.deckId}`)
-      } catch (error) {
-        console.error('Error deleting card:', error)
-      }
-    }
-  }
-
-  if (loading || !currentCard) {
+  if (error || !card) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Carregando card...</p>
+        <p className="text-gray-500">{error || 'Card não encontrado'}</p>
+        <button
+          onClick={() => navigate(`/decks/${deckId}/cards`)}
+          className="mt-4 px-6 py-2 bg-purple-500 text-white rounded-lg"
+        >
+          Voltar
+        </button>
       </div>
     )
   }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="max-w-2xl mx-auto p-6"
     >
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate(`/decks/${currentCard.deckId}`)}
-          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5 text-gray-600" />
-        </button>
+      <button
+        onClick={() => navigate(`/decks/${deckId}/cards`)}
+        className="flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-6"
+      >
+        <ArrowLeft className="w-5 h-5" />
+        Voltar para Cards
+      </button>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleDeleteCard}
-            className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-            title="Excluir card"
-          >
-            <Trash2 className="w-5 h-5 text-red-600" />
-          </button>
+      <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <div className="bg-gradient-to-r from-purple-500 to-indigo-600 p-4 flex justify-between items-center">
+          <h2 className="text-white font-semibold">Card #{card.id}</h2>
+          <div className="flex gap-2">
+            <button className="p-2 bg-white/20 rounded-lg hover:bg-white/30 text-white">
+              <Edit2 className="w-5 h-5" />
+            </button>
+            <button className="p-2 bg-white/20 rounded-lg hover:bg-white/30 text-white">
+              <Trash2 className="w-5 h-5" />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* Card Animation */}
-      <div className="bg-white rounded-2xl shadow-xl p-8">
-        <CardAnimation
-          card={currentCard}
-          onNext={handleNext}
-          onPrev={handlePrevious}
-        />
-      </div>
-
-      {/* Answer Options */}
-      {isFlipped && !hasAnswered && currentCard && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-1 md:grid-cols-2 gap-4"
-        >
-          <button
-            onClick={() => handleAnswer(true)}
-            className="p-6 bg-green-50 rounded-xl hover:bg-green-100 transition-colors border-2 border-transparent hover:border-green-300"
+        <div className="p-8">
+          <div
+            className="min-h-[200px] flex items-center justify-center text-2xl font-medium cursor-pointer"
+            onClick={() => setIsFlipped(!isFlipped)}
           >
-            <CheckCircle className="w-8 h-8 text-green-600 mb-2" />
-            <p className="font-semibold text-green-700">Correto</p>
-          </button>
+            {isFlipped ? card.back : card.front}
+          </div>
 
-          <button
-            onClick={() => handleAnswer(false)}
-            className="p-6 bg-red-50 rounded-xl hover:bg-red-100 transition-colors border-2 border-transparent hover:border-red-300"
-          >
-            <XCircle className="w-8 h-8 text-red-600 mb-2" />
-            <p className="font-semibold text-red-700">Incorreto</p>
-          </button>
-        </motion.div>
-      )}
-
-      {/* Stats */}
-      {hasAnswered && currentCard && (
-        <CardStats
-          correct={currentCard.stats?.correct || 0}
-          incorrect={currentCard.stats?.incorrect || 0}
-          due={currentCard.stats?.due || 0}
-          total={1}
-        />
-      )}
-
-      {/* Progress */}
-      <div className="bg-white rounded-xl p-4">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-sm text-gray-600">Progresso</p>
-          <p className="text-sm font-medium text-gray-800">
-            {currentCardIndex + 1} / {cards.length}
-          </p>
-        </div>
-        <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${((currentCardIndex + 1) / cards.length) * 100}%` }}
-            className="h-full bg-gradient-to-r from-purple-500 to-indigo-600"
-          />
+          <div className="flex justify-center mt-6">
+            <button
+              onClick={() => setIsFlipped(!isFlipped)}
+              className="flex items-center gap-2 px-6 py-3 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200"
+            >
+              <RotateCw className="w-5 h-5" />
+              Virar Card
+            </button>
+          </div>
         </div>
       </div>
     </motion.div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Save, Palette, Upload, Type } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Save, Palette, Upload, Type, FileText } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -17,25 +17,35 @@ type DeckFormData = z.infer<typeof deckSchema>
 
 export default function CreateDeck() {
   const navigate = useNavigate()
-  const { deckId } = useParams<{ deckId: string }>()
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [selectedColor, setSelectedColor] = useState('#667eea')
-  const [selectedIcon, setSelectedIcon] = useState('FileText')
-
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<DeckFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<DeckFormData>({
     resolver: zodResolver(deckSchema),
-    defaultValues: {
-      name: '',
-      description: '',
-    },
   })
 
   const onSubmit = async (data: DeckFormData) => {
+    setIsSubmitting(true)
     try {
-      const response = await deckApi.createDeck(data)
-      navigate(`/decks/${response.data.id}`)
+      const response = await fetch('/api/decks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify(data),
+      })
+
+      if (response.ok) {
+        navigate('/decks')
+      }
     } catch (error) {
-      console.error('Error creating deck:', error)
+      console.error('Erro ao criar deck:', error)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -43,127 +53,110 @@ export default function CreateDeck() {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-4xl mx-auto space-y-6"
+      className="max-w-2xl mx-auto"
     >
-      <div className="flex items-center gap-4">
-        <button
-          onClick={() => navigate(deckId ? `/decks/${deckId}` : '/decks')}
-          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5 text-gray-600" />
-        </button>
-        <div>
-          <h1 className="text-3xl font-bold text-gray-800">
-            {deckId ? 'Editar Deck' : 'Criar Novo Deck'}
-          </h1>
-          <p className="text-gray-600">
-            {deckId ? 'Atualize as informações do deck' : 'Crie um novo deck de flashcards'}
-          </p>
-        </div>
-      </div>
+      <button
+        onClick={() => navigate('/decks')}
+        className="flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-6"
+      >
+        <ArrowLeft className="w-5 h-5" />
+        <span>Voltar</span>
+      </button>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Name */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Nome do Deck
-          </label>
-          <input
-            {...register('name')}
-            type="text"
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
-            placeholder="Ex: Inglês Básico, História do Brasil..."
-          />
-          {errors.name && (
-            <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>
-          )}
+      <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="flex items-center gap-4 mb-8">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center">
+            <FileText className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">Criar Novo Deck</h1>
+            <p className="text-gray-500">Organize seus flashcards</p>
+          </div>
         </div>
 
-        {/* Description */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Descrição (Opcional)
-          </label>
-          <textarea
-            {...register('description')}
-            rows={4}
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
-            placeholder="Ex: Decks para estudo de inglês, incluindo vocabulário, verbos, etc."
-          />
-        </div>
-
-        {/* Customization */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Icon Selection */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Ícone
+              Nome do Deck *
             </label>
-            <div className="grid grid-cols-4 gap-2">
-              {['FileText', 'Book', 'GraduationCap', 'Star', 'Lightbulb', 'Target', 'Zap', 'Heart'].map((icon) => (
-                <button
-                  key={icon}
-                  type="button"
-                  onClick={() => setSelectedIcon(icon)}
-                  className={`p-3 rounded-lg transition-all ${
-                    selectedIcon === icon
-                      ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  title={icon}
-                >
-                  <Type className="w-5 h-5" />
-                </button>
-              ))}
-            </div>
+            <input
+              type="text"
+              {...register('name')}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              placeholder="Ex: Vocabulário Inglês"
+            />
+            {errors.name && (
+              <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>
+            )}
           </div>
 
-          {/* Color Selection */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Cor
+              Descrição
             </label>
-            <div className="flex gap-2 flex-wrap">
-              {['#667eea', '#764ba2', '#f59e0b', '#10b981', '#ef4444', '#3b82f6'].map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setSelectedColor(color)}
-                  className={`w-10 h-10 rounded-lg transition-all hover:scale-110 ${
-                    selectedColor === color
-                      ? 'ring-4 ring-offset-2 ring-purple-500'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                  style={{ backgroundColor: color }}
+            <textarea
+              {...register('description')}
+              rows={4}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              placeholder="Descrição opcional do deck..."
+            />
+          </div>
+
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ícone
+              </label>
+              <div className="flex gap-2">
+                <Type className="w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  {...register('icon')}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg"
+                  placeholder="📚"
                 />
-              ))}
+              </div>
+            </div>
+
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Cor
+              </label>
+              <div className="flex gap-2 items-center">
+                <Palette className="w-5 h-5 text-gray-400" />
+                <input
+                  type="color"
+                  {...register('color')}
+                  defaultValue="#667eea"
+                  className="w-full h-10 border border-gray-300 rounded-lg cursor-pointer"
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {isSubmitting ? (
-            <>
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
-              />
-              <span>Salvando...</span>
-            </>
-          ) : (
-            <>
-              <Save className="w-5 h-5" />
-              <span>Salvar Deck</span>
-            </>
-          )}
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-indigo-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            {isSubmitting ? (
+              <>
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                  className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
+                />
+                <span>Criando...</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-5 h-5" />
+                <span>Criar Deck</span>
+              </>
+            )}
+          </button>
+        </form>
+      </div>
     </motion.div>
   )
 }

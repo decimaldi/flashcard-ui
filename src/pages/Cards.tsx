@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Search, Edit2, Trash2, Play } from 'lucide-react'
+import { FileText, Plus, Search, Edit2, Trash2, Play } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useDecks } from '../hooks/useDecks'
@@ -12,15 +12,9 @@ export default function Cards() {
   const navigate = useNavigate()
   const { deckId } = useParams<{ deckId: string }>()
   const { decks, loading: decksLoading } = useDecks()
-  const { cards, loading: cardsLoading, deleteCard, fetchCards } = useCards(deckId || '')
+  const { cards, loading: cardsLoading, deleteCard } = useCards(deckId || '')
 
-  const deck = decks.find((d) => d.id === deckId)
-
-  React.useEffect(() => {
-    if (deckId) {
-      fetchCards()
-    }
-  }, [deckId, fetchCards])
+  const deck = decks.find((d) => String(d.id) === deckId)
 
   const handleDeleteCard = async (cardId: string) => {
     if (window.confirm('Tem certeza que deseja excluir este card?')) {
@@ -105,7 +99,7 @@ export default function Cards() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow cursor-pointer"
-              onClick={() => navigate(`/cards/${card.id}`)}
+              onClick={() => navigate(`/decks/${deckId}/cards/${card.id}`)}
             >
               <div className="flex items-start justify-between mb-4">
                 <h3 className="font-semibold text-gray-800 line-clamp-2">{card.front}</h3>

@@ -12,7 +12,7 @@ export function useDecks() {
     setError(null)
     try {
       const response = await deckApi.getDecks()
-      setDecks(response.data)
+      setDecks(response.decks || response.data || response || [])
     } catch (err: any) {
       setError(err.response?.data?.error || 'Erro ao carregar decks')
     } finally {
